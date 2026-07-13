@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Hackathon Autopilot — the loop</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    background: #0a0f18;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- moody blurred backdrop (rainy-window vibe) ---- */
+  .backdrop { position: fixed; inset: 0; z-index: -2;
+    background:
+      radial-gradient(900px 600px at 12% 8%,  rgba(56, 82, 120, .55), transparent 60%),
+      radial-gradient(700px 500px at 85% 15%, rgba(38, 56, 84, .5),  transparent 60%),
+      radial-gradient(600px 500px at 70% 80%, rgba(30, 44, 66, .55), transparent 65%),
+      linear-gradient(180deg, #101826 0%, #0a1220 55%, #070c15 100%);
+  }
+  .bokeh { position: fixed; border-radius: 50%; filter: blur(55px); z-index: -1; }
+  .b1 { width: 260px; height: 260px; right: 6%;  top: 55%; background: rgba(255,120,40,.30); }
+  .b2 { width: 150px; height: 150px; right: 16%; top: 72%; background: rgba(255,60,60,.25); }
+  .b3 { width: 300px; height: 300px; left: -4%;  top: 60%; background: rgba(70,130,160,.22); }
+  .b4 { width: 180px; height: 180px; left: 30%;  top: 12%; background: rgba(120,150,255,.14); }
+  .b5 { width: 120px; height: 120px; right: 34%; top: 40%; background: rgba(255,190,80,.16); }
+
+  .wrap { max-width: 1340px; margin: 0 auto; padding: 44px 36px 36px;
+    min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+
+  /* ---- glass card ---- */
+  .glass {
+    background: rgba(16, 22, 33, .55);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    backdrop-filter: blur(26px) saturate(150%);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 18px;
+    box-shadow: 0 10px 36px rgba(0,0,0,.38);
+  }
+  .cap { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+    color: rgba(255,255,255,.55); display: flex; align-items: center; gap: 6px; }
+  .cap svg { width: 12px; height: 12px; opacity: .8; }
+  .sub { color: rgba(255,255,255,.62); font-size: 13px; }
+  .fine { color: rgba(255,255,255,.55); font-size: 12px; line-height: 1.45; }
+  .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+
+  /* ---- top: hero + stages strip ---- */
+  .top { display: grid; grid-template-columns: 360px 1fr; gap: 18px; margin-bottom: 18px; }
+  .hero { padding: 8px 4px; }
+  .hero .place { font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+  .hero .big { font-size: 118px; font-weight: 200; line-height: 1; letter-spacing: -.02em; }
+  .hero .feels { font-size: 13px; color: rgba(255,255,255,.75); margin-top: 2px; }
+  .hero .desc { margin-top: 12px; max-width: 330px; font-size: 13.5px; line-height: 1.5;
+    color: rgba(255,255,255,.82); }
+
+  .strip { padding: 16px 20px 14px; }
+  .strip-row { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 4px; }
+  .cell .t { font-size: 11px; font-weight: 600; letter-spacing: .05em; color: rgba(255,255,255,.6); }
+  .cell svg { width: 22px; height: 22px; }
+  .cell .v { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.9); }
+  .strip hr { border: 0; border-top: 1px solid rgba(255,255,255,.10); margin: 6px 0; }
+
+  /* ---- main grid ---- */
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 18px; }
+  .col-span-rows { grid-row: span 2; }
+  .card { padding: 16px 18px; display: flex; flex-direction: column; }
+
+  /* lifecycle (10-day style) */
+  .life-row { display: grid; grid-template-columns: 96px 22px 1fr 92px; align-items: center;
+    gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .life-row:first-of-type { border-top: 0; }
+  .life-row .name { font-size: 14px; font-weight: 500; }
+  .life-row .file { font-size: 11px; color: rgba(255,255,255,.45); text-align: right; }
+  .life-row svg { width: 17px; height: 17px; opacity: .85; }
+  .track { position: relative; height: 5px; border-radius: 3px; background: rgba(120,140,170,.22); }
+  .seg { position: absolute; top: 0; height: 5px; border-radius: 3px;
+    background: linear-gradient(90deg, #34d399, #fbbf24, #fb923c, #f87171); background-size: 560px 5px; }
+  .terminal-states { display: flex; gap: 6px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .pill { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid rgba(248,113,113,.45); color: #fca5a5; }
+  .pill.gray { border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.6); }
+
+  /* stat cards (air quality / uv style) */
+  .stat .big { font-size: 40px; font-weight: 300; margin: 8px 0 0; }
+  .stat .lab { font-size: 15px; font-weight: 500; margin-bottom: 10px; }
+  .scale { position: relative; height: 5px; border-radius: 3px; margin: 4px 0 6px;
+    background: linear-gradient(90deg, #34d399, #a3e635, #fbbf24, #fb923c, #f87171, #c084fc); }
+  .dot { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 11px; height: 11px;
+    border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px rgba(10,15,24,.85); }
+  .scale-labels { display: flex; justify-content: space-between; font-size: 10px;
+    letter-spacing: .05em; color: rgba(255,255,255,.45); margin-bottom: 10px; }
+  .stat .fine { margin-top: auto; }
+
+  /* precipitation-style bar chart */
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 42px; margin: 10px 0 8px; }
+  .bars i { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #7db4ff, #2f6fed); display: block; }
+
+  /* sunset-style arc */
+  .arc-box { position: relative; margin: 6px 0 2px; }
+  .arc-box svg.arc { width: 100%; height: 84px; display: block; }
+  .arc-times { display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,.55); }
+
+  footer { margin-top: 18px; padding: 12px 18px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+    color: rgba(255,255,255,.8); }
+</style>
+</head>
+<body>
+<div class="backdrop"></div>
+<div class="bokeh b1"></div><div class="bokeh b2"></div><div class="bokeh b3"></div>
+<div class="bokeh b4"></div><div class="bokeh b5"></div>
+
+<div class="wrap">
+
+  <!-- ============ TOP ============ -->
+  <div class="top">
+    <div class="hero">
+      <div class="place">Hackathon Autopilot</div>
+      <div class="big">&#8734;</div>
+      <div class="feels">Fully autonomous&ensp;&#183;&ensp;H: submitted&ensp;L: discovered</div>
+      <p class="desc">Scouting Devpost for the next few hours, then building. You keep
+        <span class="mono">IDEAS.md</span> updated — the loop handles the rest of the week.</p>
+    </div>
+
+    <div class="glass strip">
+      <div class="cap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        The loop — every few hours
+      </div>
+      <div class="strip-row" style="margin-top:8px">
+        <div class="cell"><span class="t">SCOUT</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="v">browser-use</span></div>
+        <div class="cell"><span class="t">QUALIFY</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+          <span class="v">Claude</span></div>
+        <div class="cell"><span class="t">BUILD</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
+          <span class="v">cursor-agent</span></div>
+        <div class="cell"><span class="t">DEMO</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+          <span class="v">11Labs + ffmpeg</span></div>
+        <div class="cell"><span class="t">SUBMIT</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span class="v">Devpost</span></div>
+        <div class="cell"><span class="t">LOOP</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          <span class="v">again</span></div>
+      </div>
+      <hr/>
+      <div class="cap" style="margin:4px 0 2px">Meanwhile, you</div>
+      <div class="strip-row">
+        <div class="cell"><span class="t">SLEEP</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span class="v">it scouts</span></div>
+        <div class="cell"><span class="t">GYM</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1 2.828-2.829l6.364 6.364a2 2 0 1 1-2.829 2.829l-1.767 1.768a2 2 0 1 1-2.829-2.828z"/></svg>
+          <span class="v">it qualifies</span></div>
+        <div class="cell"><span class="t">WORK</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span class="v">it builds</span></div>
+        <div class="cell"><span class="t">CHAI</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg>
+          <span class="v">it records</span></div>
+        <div class="cell"><span class="t">MOVIE</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+          <span class="v">it submits</span></div>
+        <div class="cell"><span class="t">IDEA?</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+          <span class="v">jot it down</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MAIN GRID ============ -->
+  <div class="grid">
+
+    <!-- lifecycle -->
+    <div class="glass card col-span-rows">
+      <div class="cap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+        State lifecycle — checkpointed to SQLite
+      </div>
+      <div style="margin-top:10px">
+        <div class="life-row"><span class="name mono">discovered</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="track"><span class="seg" style="left:0%;width:13%;background-position:0 0"></span></span>
+          <span class="file mono">scout.py</span></div>
+        <div class="life-row"><span class="name mono">qualified</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+          <span class="track"><span class="seg" style="left:11%;width:13%;background-position:-62px 0"></span></span>
+          <span class="file mono">rules_filter.py</span></div>
+        <div class="life-row"><span class="name mono">building</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
+          <span class="track"><span class="seg" style="left:22%;width:13%;background-position:-124px 0"></span></span>
+          <span class="file mono">builder.py</span></div>
+        <div class="life-row"><span class="name mono">built</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <span class="track"><span class="seg" style="left:33%;width:13%;background-position:-186px 0"></span></span>
+          <span class="file mono">verify.sh</span></div>
+        <div class="life-row"><span class="name mono">demoing</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+          <span class="track"><span class="seg" style="left:44%;width:13%;background-position:-248px 0"></span></span>
+          <span class="file mono">demo.py</span></div>
+        <div class="life-row"><span class="name mono">demoed</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 5 3-5 3Z"/><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+          <span class="track"><span class="seg" style="left:55%;width:13%;background-position:-310px 0"></span></span>
+          <span class="file mono">uploader.py</span></div>
+        <div class="life-row"><span class="name mono">ready</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="track"><span class="seg" style="left:66%;width:13%;background-position:-372px 0"></span></span>
+          <span class="file mono">queue</span></div>
+        <div class="life-row"><span class="name mono">submitting</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span class="track"><span class="seg" style="left:77%;width:13%;background-position:-434px 0"></span></span>
+          <span class="file mono">submitter.py</span></div>
+        <div class="life-row"><span class="name mono">submitted</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
+          <span class="track"><span class="seg" style="left:87%;width:13%;background-position:-496px 0"></span></span>
+          <span class="file mono">proof.png</span></div>
+      </div>
+      <div class="terminal-states">
+        <span class="pill">paused</span><span class="pill">failed</span><span class="pill gray">skipped</span>
+        <span class="fine">&larr; reachable from any stage &middot; resumes next cycle</span>
+      </div>
+      <p class="fine" style="margin-top:12px">Every transition is one SQLite UPDATE — kill the process
+      anywhere and nothing is lost. A paused project resumes from its last completed artifact.</p>
+    </div>
+
+    <!-- ideas backlog -->
+    <div class="glass card stat">
+      <div class="cap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+        Idea backlog
+      </div>
+      <div class="big mono">IDEAS.md</div>
+      <div class="lab">the only file you touch</div>
+      <div class="scale"><span class="dot" style="left:18%"></span></div>
+      <div class="scale-labels"><span>YOU</span><span>THE LOOP</span></div>
+      <p class="fine">Jot ideas, one bullet each. At build time the agent picks whichever best fits
+      the hackathon's theme — and only invents its own when nothing matches.</p>
+    </div>
+
+    <!-- notifications -->
+    <div class="glass card stat">
+      <div class="cap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        Notifications — AgentMail
+      </div>
+      <div class="big">Instant</div>
+      <div class="lab">email on any failure</div>
+      <div class="bars">
+        <i style="height:30%"></i><i style="height:55%"></i><i style="height:22%"></i><i style="height:70%"></i>
+        <i style="height:40%"></i><i style="height:90%"></i><i style="height:35%"></i><i style="height:60%"></i>
+        <i style="height:25%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:55%"></i>
+      </div>
+      <p class="fine">What broke + exactly how to help, straight to your phone. Daily 13:00 digest,
+      chat task results, macOS banner backup.</p>
+    </div>
+
+    <!-- dashboard -->
+    <div class="glass card stat">
+      <div class="cap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+        Live dashboard
+      </div>
+      <div class="big mono">:8765</div>
+      <div class="lab">localhost &middot; reserved for the loop</div>
+      <div class="scale"><span class="dot" style="left:78%"></span></div>
+      <div class="scale-labels"><span>IDLE</span><span>LIVE</span></div>
+      <p class="fine">Project cards, a live view of what the agent sees, and a per-project chat agent
+      (OpenAI, 7 tools) that dispatches cursor-agent coding tasks.</p>
+    </div>
+
+    <!-- daily digest (sunset style) -->
+    <div class="glass card stat">
+      <div class="cap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Daily digest
+      </div>
+      <div class="big">1:00 PM</div>
+      <div class="lab">what's queued &middot; what needs you</div>
+      <div class="arc-box">
+        <svg class="arc" viewBox="0 0 300 90" fill="none">
+          <path d="M10 82 Q 150 -30 290 82" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-dasharray="4 5"/>
+          <path d="M10 82 Q 80 26 150 12" stroke="url(#sun)" stroke-width="2.5"/>
+          <defs><linearGradient id="sun" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fbbf24" stop-opacity=".3"/><stop offset="1" stop-color="#fbbf24"/>
+          </linearGradient></defs>
+          <circle cx="150" cy="12" r="6" fill="#fde68a"/>
+          <circle cx="150" cy="12" r="11" fill="#fde68a" opacity=".25"/>
+        </svg>
+      </div>
+      <div class="arc-times"><span>cycle 7:00 AM</span><span>cycle 7:00 PM</span></div>
+    </div>
+  </div>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="glass">
+    <div class="chips">
+      <span class="chip">Python</span><span class="chip">browser-use</span><span class="chip">Anthropic</span>
+      <span class="chip">OpenAI</span><span class="chip">ElevenLabs</span><span class="chip">AgentMail</span>
+      <span class="chip">Cursor CLI</span><span class="chip">SQLite</span><span class="chip">ffmpeg</span>
+      <span class="chip">launchd</span>
+    </div>
+    <span class="fine mono">hackathon-autopilot &middot; docs/loop-diagram-glass.html</span>
+  </footer>
+
+</div>
+</body>
+</html>

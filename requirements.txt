@@ -1,0 +1,4 @@
+browser-use[video]>=0.5
+anthropic
+python-dotenv
+pyyaml

@@ -1,0 +1,369 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="2270" viewBox="0 0 1640 2270" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5c5648"/>
+    </marker>
+    <marker id="arrh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b4533a"/>
+    </marker>
+  </defs>
+  <style>
+    .h1   { font-size:28px; font-weight:800; fill:#1f1d1a; font-family: Georgia, 'Times New Roman', serif; }
+    .sub  { font-size:13.5px; fill:#6b6257; }
+    .band { font-size:13px; font-weight:700; letter-spacing:2.5px; fill:#8a5f14; }
+    .t    { font-size:14px; font-weight:700; fill:#1f1d1a; }
+    .f    { font-size:11px; fill:#8a7f6d; font-family: Menlo, 'SF Mono', monospace; }
+    .s    { font-size:12px; fill:#3d382f; }
+    .m    { font-size:11px; fill:#0e6e6e; font-family: Menlo, 'SF Mono', monospace; }
+    .note { font-size:11px; font-style:italic; fill:#8a7f6d; }
+    .ext  { font-size:10.5px; font-weight:700; fill:#b4533a; }
+    .pill { font-size:11px; font-weight:600; }
+    .card { fill:#ffffff; stroke:#e2dbcd; stroke-width:1.5; }
+    .flow { stroke:#5c5648; stroke-width:1.6; fill:none; }
+    .hum  { stroke:#b4533a; stroke-width:1.6; fill:none; stroke-dasharray:5 4; }
+  </style>
+
+  <rect width="1640" height="2270" fill="#faf7f2"/>
+
+  <!-- ======================= HEADER ======================= -->
+  <text x="40" y="54" class="h1">Hackathon Autopilot &#8212; Low-Level Design</text>
+  <text x="40" y="80" class="sub">discover &#8594; qualify &#8594; build &#8594; demo &#8594; submit, as it actually runs: modules, functions, states, files. Human touches it exactly once (CAPTCHA).</text>
+
+  <!-- ======================= BAND 1 : TRIGGERS ======================= -->
+  <text x="40" y="124" class="band">1 &#183; TRIGGERS &#8212; HOW THE LOOP WAKES UP</text>
+
+  <rect x="40" y="138" width="378" height="126" rx="10" class="card"/>
+  <rect x="40" y="138" width="4" height="126" rx="2" fill="#0e6e6e"/>
+  <text x="58" y="162" class="t">launchd &#183; autonomous cycle</text>
+  <text x="58" y="182" class="m">com.&#8230;hackathon-autopilot.plist</text>
+  <text x="58" y="199" class="m">&#8594; scripts/run_cycle.sh &#8594; run.py</text>
+  <text x="58" y="218" class="s">runs orchestrator.run_cycle() on a schedule;</text>
+  <text x="58" y="234" class="s">fully unattended, safe to kill any time</text>
+
+  <rect x="434" y="138" width="378" height="126" rx="10" class="card"/>
+  <rect x="434" y="138" width="4" height="126" rx="2" fill="#0e6e6e"/>
+  <text x="452" y="162" class="t">launchd &#183; daily digest, 13:00</text>
+  <text x="452" y="182" class="m">&#8230;-digest.plist &#8594; digest.py</text>
+  <text x="452" y="201" class="s">summarizes 'ready' + 'paused' projects,</text>
+  <text x="452" y="217" class="s">emails it to the phone + macOS banner</text>
+  <text x="452" y="236" class="ext">&#10216;AgentMail&#10217;</text>
+
+  <rect x="828" y="138" width="378" height="126" rx="10" class="card"/>
+  <rect x="828" y="138" width="4" height="126" rx="2" fill="#8a5f14"/>
+  <text x="846" y="162" class="t">dashboard button (human)</text>
+  <text x="846" y="182" class="m">POST /api/submit-queue/start</text>
+  <text x="846" y="199" class="m">&#8594; Popen(.venv/python submit_queue.py)</text>
+  <text x="846" y="218" class="s">"Solve CAPTCHAs now" &#8212; one session at a</text>
+  <text x="846" y="234" class="s">time, guarded by the tracked process handle</text>
+
+  <rect x="1222" y="138" width="378" height="126" rx="10" class="card"/>
+  <rect x="1222" y="138" width="4" height="126" rx="2" fill="#8a7f6d"/>
+  <text x="1240" y="162" class="t">manual scripts (one-time / rescue)</text>
+  <text x="1240" y="182" class="m">setup_login.py &#183; setup_voice.py</text>
+  <text x="1240" y="199" class="m">resume.py &#183; upload_demo.py</text>
+  <text x="1240" y="218" class="s">log into Devpost/GitHub/YouTube once; clone</text>
+  <text x="1240" y="234" class="s">your voice; resume paused rows; post videos</text>
+
+  <path class="flow" d="M 229 264 L 229 300" marker-end="url(#arr)"/>
+  <path class="hum"  d="M 1017 264 L 1017 288 L 1440 288 L 1440 640" marker-end="url(#arrh)"/>
+  <text x="1452" y="470" class="note">human presses the button &#8594;</text>
+  <text x="1452" y="486" class="note">headed submit session (stage 5)</text>
+
+  <!-- ======================= BAND 2 : ORCHESTRATOR ======================= -->
+  <text x="40" y="322" class="band">2 &#183; ORCHESTRATOR &#8212; ONE CYCLE (orchestrator.run_cycle)</text>
+
+  <rect x="40" y="336" width="940" height="262" rx="10" class="card"/>
+  <text x="58" y="362" class="t">run_cycle()</text>
+  <text x="58" y="386" class="s"><tspan font-weight="700">1. resume</tspan>  rows left in building / demoing / paused restart from the earliest missing artifact:</text>
+  <text x="76" y="403" class="m">no workspace_dir &#8594; 'qualified' &#183; no repo_url &#8594; 'built' &#183; no video &#8594; 'demoing' &#183; else 'ready'</text>
+  <text x="58" y="426" class="s"><tspan font-weight="700">2. discover</tspan>  scout.discover() &#8594; ScoutListings &#8594; db.upsert(state='discovered') for unseen URLs</text>
+  <text x="58" y="449" class="s"><tspan font-weight="700">3. advance</tspan>  every non-terminal row &#8594; _advance(row): walks the stages below, writing state to SQLite</text>
+  <text x="76" y="466" class="s">after each step &#8212; crash-safe by construction, a dead cycle just resumes where it stopped</text>
+  <text x="58" y="489" class="s"><tspan font-weight="700">4. contain failures</tspan>  each hackathon wrapped in try/except &#8594; failure_reason + notify(); one bad project</text>
+  <text x="76" y="506" class="s">never takes down the cycle. HumanNeeded &#8658; state='paused' + needs_human() email with exact fix steps</text>
+  <text x="58" y="529" class="s"><tspan font-weight="700">5. stop at 'ready'</tspan>  the autonomous cycle never submits &#8212; submission is batched and human-assisted,</text>
+  <text x="76" y="546" class="s">cleared from the dashboard button or after the 13:00 digest nudge</text>
+  <text x="58" y="576" class="note">cycle summary &#8594; macOS banner + log; every browser step streams live frames to the dashboard while it runs</text>
+
+  <rect x="1000" y="336" width="600" height="262" rx="10" class="card"/>
+  <text x="1018" y="362" class="t">state machine (db.py &#183; STATES)</text>
+
+  <rect x="1018" y="378" width="88" height="22" rx="11" fill="#eef4f2" stroke="#0e6e6e"/><text x="1062" y="393" class="pill" fill="#0e6e6e" text-anchor="middle">discovered</text>
+  <path class="flow" d="M 1106 389 L 1124 389" marker-end="url(#arr)"/>
+  <rect x="1126" y="378" width="78" height="22" rx="11" fill="#eef4f2" stroke="#0e6e6e"/><text x="1165" y="393" class="pill" fill="#0e6e6e" text-anchor="middle">qualified</text>
+  <path class="flow" d="M 1204 389 L 1222 389" marker-end="url(#arr)"/>
+  <rect x="1224" y="378" width="72" height="22" rx="11" fill="#eef4f2" stroke="#0e6e6e"/><text x="1260" y="393" class="pill" fill="#0e6e6e" text-anchor="middle">building</text>
+  <path class="flow" d="M 1296 389 L 1314 389" marker-end="url(#arr)"/>
+  <rect x="1316" y="378" width="52" height="22" rx="11" fill="#eef4f2" stroke="#0e6e6e"/><text x="1342" y="393" class="pill" fill="#0e6e6e" text-anchor="middle">built</text>
+  <path class="flow" d="M 1368 389 L 1386 389" marker-end="url(#arr)"/>
+  <rect x="1388" y="378" width="72" height="22" rx="11" fill="#eef4f2" stroke="#0e6e6e"/><text x="1424" y="393" class="pill" fill="#0e6e6e" text-anchor="middle">demoing</text>
+
+  <path class="flow" d="M 1424 400 L 1424 418 L 1080 418 L 1080 432" marker-end="url(#arr)"/>
+
+  <rect x="1018" y="434" width="66" height="22" rx="11" fill="#eef4f2" stroke="#0e6e6e"/><text x="1051" y="449" class="pill" fill="#0e6e6e" text-anchor="middle">demoed</text>
+  <path class="flow" d="M 1084 445 L 1102 445" marker-end="url(#arr)"/>
+  <rect x="1104" y="434" width="56" height="22" rx="11" fill="#f6ead2" stroke="#8a5f14"/><text x="1132" y="449" class="pill" fill="#8a5f14" text-anchor="middle">ready</text>
+  <path class="hum" d="M 1160 445 L 1188 445" marker-end="url(#arrh)"/>
+  <rect x="1190" y="434" width="86" height="22" rx="11" fill="#f6ead2" stroke="#8a5f14"/><text x="1233" y="449" class="pill" fill="#8a5f14" text-anchor="middle">submitting</text>
+  <path class="hum" d="M 1276 445 L 1304 445" marker-end="url(#arrh)"/>
+  <rect x="1306" y="434" width="86" height="22" rx="11" fill="#e8f2e6" stroke="#3c7a3a"/><text x="1349" y="449" class="pill" fill="#3c7a3a" text-anchor="middle">submitted</text>
+
+  <rect x="1018" y="486" width="66" height="22" rx="11" fill="#fbeeea" stroke="#b4533a"/><text x="1051" y="501" class="pill" fill="#b4533a" text-anchor="middle">paused</text>
+  <rect x="1096" y="486" width="54" height="22" rx="11" fill="#fbeeea" stroke="#b4533a"/><text x="1123" y="501" class="pill" fill="#b4533a" text-anchor="middle">failed</text>
+  <rect x="1162" y="486" width="66" height="22" rx="11" fill="#f1ede6" stroke="#8a7f6d"/><text x="1195" y="501" class="pill" fill="#8a7f6d" text-anchor="middle">skipped</text>
+  <text x="1242" y="501" class="note">&#8592; reachable from any stage</text>
+
+  <text x="1018" y="536" class="s">&#183; 'ready' = built + published (+ demoed), queued for the CAPTCHA session</text>
+  <text x="1018" y="554" class="s">&#183; 'submitting' = DRY_RUN draft saved on Devpost, not final-submitted</text>
+  <text x="1018" y="572" class="s">&#183; 'paused' = HumanNeeded (login, NEEDS_HUMAN.md, &#8230;) &#8212; email sent, resumable</text>
+
+  <path class="flow" d="M 510 598 L 510 640" marker-end="url(#arr)"/>
+
+  <!-- ======================= BAND 3 : FIVE STAGES ======================= -->
+  <text x="40" y="662" class="band">3 &#183; THE FIVE STAGES &#8212; MODULE INTERNALS</text>
+
+  <!-- Col 1 SCOUT -->
+  <rect x="40" y="676" width="296" height="560" rx="10" class="card"/>
+  <rect x="40" y="676" width="296" height="42" rx="10" fill="#0e6e6e"/>
+  <rect x="40" y="700" width="296" height="18" fill="#0e6e6e"/>
+  <text x="58" y="703" font-size="14" font-weight="700" fill="#ffffff">&#9312; SCOUT</text>
+  <text x="250" y="703" class="f" fill="#cfe6e2">scout.py</text>
+  <text x="58" y="742" class="m">run_browser_task(DISCOVER_TASK)</text>
+  <text x="58" y="760" class="s">&#183; browses devpost.com/hackathons like a</text>
+  <text x="66" y="776" class="s">human (scroll, click, read) <tspan class="ext">&#10216;Anthropic&#10217;</tspan></text>
+  <text x="58" y="794" class="s">&#183; structured output &#8594; ScoutListings</text>
+  <text x="66" y="810" class="s">(pydantic schema, validated)</text>
+  <text x="58" y="838" class="m">run_browser_task(BRIEF_TASK, url)</text>
+  <text x="58" y="856" class="s">&#183; opens each hackathon, reads rules,</text>
+  <text x="66" y="872" class="s">prizes, deadlines &#8594; HackathonBrief:</text>
+  <text x="74" y="892" class="m">deadline_utc &#183; prize_summary</text>
+  <text x="74" y="908" class="m">requires_video / _team / _live</text>
+  <text x="74" y="924" class="m">prohibits_ai_assistance</text>
+  <text x="74" y="940" class="m">eligibility_notes (verbatim)</text>
+  <text x="74" y="956" class="m">theme_summary &#183; judging_criteria</text>
+  <text x="58" y="984" class="s">&#183; db.upsert(brief) &#8594; 'discovered'</text>
+  <text x="58" y="1010" class="s">&#183; every step streams JPEG frames &#8594;</text>
+  <text x="66" y="1026" class="s">dashboard live box (live.stream)</text>
+  <text x="58" y="1200" class="note">output: a machine-readable brief per</text>
+  <text x="58" y="1216" class="note">hackathon &#8212; the contract for all stages</text>
+
+  <!-- Col 2 QUALIFY -->
+  <rect x="352" y="676" width="296" height="560" rx="10" class="card"/>
+  <rect x="352" y="676" width="296" height="42" rx="10" fill="#3c6e8f"/>
+  <rect x="352" y="700" width="296" height="18" fill="#3c6e8f"/>
+  <text x="370" y="703" font-size="14" font-weight="700" fill="#ffffff">&#9313; QUALIFY</text>
+  <text x="524" y="703" class="f" fill="#d3e2ec">rules_filter.py</text>
+  <text x="370" y="742" class="t" font-size="12.5">hard gates (from the brief)</text>
+  <text x="370" y="762" class="s">&#183; requires_team &#8594; skip</text>
+  <text x="370" y="780" class="s">&#183; live / in-person judging &#8594; skip</text>
+  <text x="370" y="798" class="s">&#183; rules prohibit AI work &#8594; skip</text>
+  <text x="370" y="816" class="s">&#183; needs video while demos off &#8594; skip</text>
+  <text x="370" y="834" class="s">&#183; deadline closer than min hours &#8594; skip</text>
+  <text x="370" y="866" class="m">_llm_eligibility()  <tspan class="ext">&#10216;Anthropic&#10217;</tspan></text>
+  <text x="370" y="886" class="s">&#183; PARTICIPANT_PROFILE from .env</text>
+  <text x="378" y="902" class="s">("developer in India, solo, adult")</text>
+  <text x="370" y="920" class="s">&#183; verbatim eligibility_notes &#8594; strict</text>
+  <text x="378" y="936" class="s">JSON verdict {eligible, reason}</text>
+  <text x="370" y="954" class="s">&#183; boilerplate ("18+", "void where</text>
+  <text x="378" y="970" class="s">prohibited") does NOT exclude &#8212;</text>
+  <text x="378" y="986" class="s">only real exclusions do (students-only,</text>
+  <text x="378" y="1002" class="s">residency lists, employees-only)</text>
+  <text x="370" y="1020" class="s">&#183; API failure &#8658; assume eligible</text>
+  <text x="378" y="1036" class="s">(Devpost is the final gate anyway)</text>
+  <text x="370" y="1200" class="note">verdict &#8594; 'qualified', or 'skipped'</text>
+  <text x="370" y="1216" class="note">with the reason stored + shown on UI</text>
+
+  <!-- Col 3 BUILD -->
+  <rect x="664" y="676" width="296" height="560" rx="10" class="card"/>
+  <rect x="664" y="676" width="296" height="42" rx="10" fill="#8a5f14"/>
+  <rect x="664" y="700" width="296" height="18" fill="#8a5f14"/>
+  <text x="682" y="703" font-size="14" font-weight="700" fill="#ffffff">&#9314; BUILD</text>
+  <text x="852" y="703" class="f" fill="#efe1c8">builder.py</text>
+  <text x="682" y="742" class="m">prepare_workspace()</text>
+  <text x="682" y="760" class="s">&#183; workspaces/&lt;slug&gt;/ + git init</text>
+  <text x="682" y="788" class="m">_run_cursor_agent(BUILD_PROMPT)</text>
+  <text x="682" y="806" class="s">&#183; cursor-agent CLI, headless, runs</text>
+  <text x="690" y="822" class="s">inside the workspace <tspan class="ext">&#10216;Cursor&#10217;</tspan></text>
+  <text x="682" y="840" class="s">&#183; prompt: build to the brief's theme +</text>
+  <text x="690" y="856" class="s">judging criteria, must emit verify.sh</text>
+  <text x="682" y="884" class="t" font-size="12.5">verify loop (&#8804; MAX_BUILD_RETRIES)</text>
+  <text x="682" y="904" class="m">bash verify.sh &#8594; exit&#8800;0?</text>
+  <text x="682" y="922" class="m">&#8594; _run_cursor_agent(FIX_PROMPT)</text>
+  <text x="682" y="950" class="t" font-size="12.5">escalation protocol</text>
+  <text x="682" y="970" class="s">&#183; stuck agent writes NEEDS_HUMAN.md</text>
+  <text x="690" y="986" class="s">(what it needs + why)</text>
+  <text x="682" y="1004" class="s">&#183; _check_needs_human() &#8594; HumanNeeded</text>
+  <text x="690" y="1020" class="s">&#8658; 'paused' + email with the exact ask</text>
+  <text x="682" y="1048" class="m">publish() &#8594; gh repo create --push</text>
+  <text x="682" y="1066" class="s">&#183; repo_url saved  <tspan class="ext">&#10216;GitHub&#10217;</tspan></text>
+  <text x="682" y="1200" class="note">output: verified working code, public</text>
+  <text x="682" y="1216" class="note">repo &#8212; or a precise ask for the human</text>
+
+  <!-- Col 4 DEMO -->
+  <rect x="976" y="676" width="296" height="560" rx="10" class="card"/>
+  <rect x="976" y="676" width="296" height="42" rx="10" fill="#6d4d8f"/>
+  <rect x="976" y="700" width="296" height="18" fill="#6d4d8f"/>
+  <text x="994" y="703" font-size="14" font-weight="700" fill="#ffffff">&#9315; DEMO STUDIO</text>
+  <text x="1188" y="703" class="f" fill="#e2d8ec">demo.py</text>
+  <text x="994" y="742" class="m">narration.py  <tspan class="ext">&#10216;Anthropic&#10217;</tspan></text>
+  <text x="994" y="760" class="s">&#183; ~75s voiceover script + on-screen</text>
+  <text x="1002" y="776" class="s">walkthrough steps, from the real code</text>
+  <text x="994" y="804" class="m">tts.py &#8594; voiceover.mp3</text>
+  <text x="994" y="822" class="s">&#183; ElevenLabs w/ ELEVENLABS_VOICE_ID &#8212;</text>
+  <text x="1002" y="838" class="s">your cloned voice <tspan class="ext">&#10216;ElevenLabs&#10217;</tspan></text>
+  <text x="994" y="856" class="s">&#183; OpenAI TTS fallback <tspan class="ext">&#10216;OpenAI&#10217;</tspan></text>
+  <text x="994" y="884" class="m">recorder.py</text>
+  <text x="994" y="902" class="s">&#183; web app &#8594; run it, drive + record it</text>
+  <text x="1002" y="918" class="s">with the browser agent (Playwright)</text>
+  <text x="994" y="936" class="s">&#183; CLI tool &#8594; termcast.py: animated</text>
+  <text x="1002" y="952" class="s">terminal typing real command output</text>
+  <text x="994" y="980" class="m">compose.py (ffmpeg)</text>
+  <text x="994" y="998" class="s">&#183; title card + loop video to audio</text>
+  <text x="1002" y="1014" class="s">length + mux &#8594; data/demos/&lt;slug&gt;.mp4</text>
+  <text x="994" y="1042" class="m">uploader.py  <tspan class="ext">&#10216;YouTube&#10217;</tspan></text>
+  <text x="994" y="1060" class="s">&#183; browser agent uploads Unlisted via</text>
+  <text x="1002" y="1076" class="s">your logged-in session &#8594; watch URL</text>
+  <text x="994" y="1200" class="note">output: demo_video_url on the record,</text>
+  <text x="994" y="1216" class="note">ready to drop into the Devpost form</text>
+
+  <!-- Col 5 SUBMIT -->
+  <rect x="1288" y="676" width="312" height="560" rx="10" class="card"/>
+  <rect x="1288" y="676" width="312" height="42" rx="10" fill="#b4533a"/>
+  <rect x="1288" y="700" width="312" height="18" fill="#b4533a"/>
+  <text x="1306" y="703" font-size="14" font-weight="700" fill="#ffffff">&#9316; SUBMIT</text>
+  <text x="1420" y="703" class="f" fill="#f2ddd6">submit_queue.py &#183; submitter.py</text>
+  <text x="1306" y="742" class="m">pending()</text>
+  <text x="1306" y="760" class="s">&#183; all rows in 'ready' (+ 'submitting'</text>
+  <text x="1314" y="776" class="s">drafts once DRY_RUN is off)</text>
+  <text x="1306" y="804" class="m">project_meta_from_workspace()</text>
+  <text x="1306" y="822" class="s">&#183; name / tagline / story from README;</text>
+  <text x="1314" y="838" class="s">demo_video_url from the DB record</text>
+  <text x="1306" y="866" class="m">submit() &#8212; always a HEADED window</text>
+  <text x="1306" y="886" class="s">&#183; fills name, tagline, story, repo,</text>
+  <text x="1314" y="902" class="s">video field <tspan class="ext">&#10216;Devpost&#10217;</tspan></text>
+  <text x="1306" y="920" class="s">&#183; no video on file &#8658; DELETES any stale</text>
+  <text x="1314" y="936" class="s">link left in the form</text>
+  <text x="1306" y="956" class="s" font-weight="700" fill="#b4533a">&#183; human solves the CAPTCHA in the</text>
+  <text x="1314" y="972" class="s" font-weight="700" fill="#b4533a">window; agent waits, then continues</text>
+  <text x="1306" y="990" class="s">&#183; not solved in time &#8594; HumanNeeded &#8658;</text>
+  <text x="1314" y="1006" class="s">stays queued for the next session</text>
+  <text x="1306" y="1034" class="t" font-size="12.5">outcome</text>
+  <text x="1306" y="1054" class="s">&#183; DRY_RUN=true &#8594; draft saved,</text>
+  <text x="1314" y="1070" class="s">state 'submitting'</text>
+  <text x="1306" y="1088" class="s">&#183; DRY_RUN=false &#8594; final submit,</text>
+  <text x="1314" y="1104" class="s">state 'submitted' + proof-*.png</text>
+  <text x="1306" y="1200" class="note">the only stage that ever needs a human,</text>
+  <text x="1306" y="1216" class="note">and only when Devpost shows a CAPTCHA</text>
+
+  <path class="flow" d="M 336 950 L 352 950" marker-end="url(#arr)"/>
+  <path class="flow" d="M 648 950 L 664 950" marker-end="url(#arr)"/>
+  <path class="flow" d="M 960 950 L 976 950" marker-end="url(#arr)"/>
+  <path class="flow" d="M 1272 950 L 1288 950" marker-end="url(#arr)"/>
+
+  <!-- ======================= BAND 4 : SHARED RUNTIME ======================= -->
+  <text x="40" y="1290" class="band">4 &#183; SHARED RUNTIME &#8212; USED BY EVERY STAGE</text>
+
+  <rect x="40" y="1304" width="506" height="252" rx="10" class="card"/>
+  <rect x="40" y="1304" width="4" height="252" rx="2" fill="#0e6e6e"/>
+  <text x="58" y="1330" class="t">browser.py &#8212; every web step goes through here</text>
+  <text x="58" y="1352" class="s">&#183; browser-use Agent + ChatAnthropic (vision + tools)</text>
+  <text x="58" y="1370" class="s">&#183; persistent browser_profile/ &#8658; stays logged into</text>
+  <text x="66" y="1386" class="s">Devpost, GitHub, YouTube (setup_login.py, once)</text>
+  <text x="58" y="1404" class="s">&#183; HumanNeeded exception bubbles up cleanly &#8658;</text>
+  <text x="66" y="1420" class="s">'paused' + email &#8212; a blocker never crashes a cycle</text>
+  <text x="58" y="1442" class="m">live.stream() side-task</text>
+  <text x="58" y="1460" class="s">&#183; every 2s: JPEG &#8594; data/live/frame.jpg (atomic</text>
+  <text x="66" y="1476" class="s">replace) + status.json {label, updated_at}</text>
+  <text x="58" y="1494" class="s">&#183; dashboard polls it &#8212; "what the agent sees now"</text>
+  <text x="58" y="1530" class="note">structured outputs validated with pydantic schemas</text>
+
+  <rect x="562" y="1304" width="506" height="252" rx="10" class="card"/>
+  <rect x="562" y="1304" width="4" height="252" rx="2" fill="#8a5f14"/>
+  <text x="580" y="1330" class="t">chat.py &#8212; per-project agent on the dashboard <tspan class="ext">&#10216;OpenAI&#10217;</tspan></text>
+  <text x="580" y="1352" class="s">&#183; tool-calling loop (&#8804; 8 rounds): checks facts before</text>
+  <text x="588" y="1368" class="s">answering, acts before promising</text>
+  <text x="580" y="1390" class="m">get_status &#183; get_submission_log</text>
+  <text x="580" y="1406" class="m">list_project_files &#183; read_project_file</text>
+  <text x="580" y="1422" class="m">dispatch_coding_task &#183; set_demo_video_url</text>
+  <text x="580" y="1438" class="m">requeue_submission</text>
+  <text x="580" y="1460" class="s">&#183; coding task = thread: cursor-agent &#8594; verify.sh &#8594;</text>
+  <text x="588" y="1476" class="s">git push &#8594; email outcome (one task per project)</text>
+  <text x="580" y="1498" class="s">&#183; ground rule: Devpost only changes via a submission</text>
+  <text x="588" y="1514" class="s">session &#8212; the agent never claims otherwise</text>
+  <text x="580" y="1530" class="note">history + replies persisted in chat_log (SQLite)</text>
+
+  <rect x="1084" y="1304" width="516" height="252" rx="10" class="card"/>
+  <rect x="1084" y="1304" width="4" height="252" rx="2" fill="#b4533a"/>
+  <text x="1102" y="1330" class="t">notify.py &#183; email_notify.py &#183; digest.py</text>
+  <text x="1102" y="1352" class="s">&#183; notify(): macOS banner via osascript</text>
+  <text x="1102" y="1370" class="s">&#183; send_email(): AgentMail API (inbox auto-created</text>
+  <text x="1110" y="1386" class="s">once, cached) &#8594; SMTP fallback <tspan class="ext">&#10216;AgentMail&#10217;</tspan></text>
+  <text x="1102" y="1408" class="s">&#183; needs_human(context, what_to_do): banner + email</text>
+  <text x="1110" y="1424" class="s">with exact fix steps + resume command</text>
+  <text x="1102" y="1446" class="s">&#183; digest.py at 13:00: "N ready to submit / M need</text>
+  <text x="1110" y="1462" class="s">attention" with deadlines &#8594; your phone</text>
+  <text x="1102" y="1484" class="s">&#183; chat task completions email too &#8212; you never have</text>
+  <text x="1110" y="1500" class="s">to watch the dashboard to know what happened</text>
+  <text x="1102" y="1530" class="note">principle: the loop reaches you; you never poll it</text>
+
+  <!-- ======================= BAND 5 : DASHBOARD ======================= -->
+  <text x="40" y="1610" class="band">5 &#183; DASHBOARD &#8212; localhost:8765 (stdlib ThreadingHTTPServer, zero frameworks)</text>
+
+  <rect x="40" y="1624" width="1560" height="212" rx="10" class="card"/>
+  <text x="58" y="1652" class="t">endpoints</text>
+  <text x="58" y="1676" class="m">GET  /                       single-page UI, inline CSS/JS</text>
+  <text x="58" y="1694" class="m">GET  /api/projects           all rows + captcha queue + live flag</text>
+  <text x="58" y="1712" class="m">GET  /api/live &#183; /live/frame.jpg    agent's eyes, polled every 2s</text>
+  <text x="58" y="1730" class="m">GET/POST  /api/chat          per-project chat (chat.py agent loop)</text>
+  <text x="58" y="1748" class="m">POST /api/submit-queue/start Popen(submit_queue.py) &#8212; one at a time</text>
+  <text x="58" y="1782" class="note">light editorial design: warm paper background, serif headings &#8212; deliberately</text>
+  <text x="58" y="1798" class="note">not an "AI-generated website"</text>
+
+  <text x="850" y="1652" class="t">UI behaviour</text>
+  <text x="850" y="1676" class="s">&#183; project cards grouped by state + full history table</text>
+  <text x="850" y="1694" class="s">&#183; live box shows the current browser frame with a pulsing "watching" label</text>
+  <text x="850" y="1712" class="s">&#183; chat box on every active card; input focus survives the 5s re-render</text>
+  <text x="850" y="1730" class="s">&#183; amber banner: "N submissions waiting for your CAPTCHA" +</text>
+  <text x="858" y="1746" class="s"><tspan font-weight="700">"Solve CAPTCHAs now"</tspan> button; per-card "submit this now" on ready projects</text>
+  <text x="850" y="1764" class="s">&#183; buttons disable themselves while session_running=true</text>
+
+  <!-- ======================= BAND 6 : DATA LAYER ======================= -->
+  <text x="40" y="1890" class="band">6 &#183; DATA LAYER &#8212; EVERYTHING RESTARTABLE FROM DISK</text>
+
+  <rect x="40" y="1904" width="760" height="280" rx="10" class="card"/>
+  <text x="58" y="1932" class="t">SQLite &#8212; data/autopilot.db</text>
+  <text x="58" y="1958" class="m">hackathons(</text>
+  <text x="76" y="1976" class="m">url PK, title, state, brief_json,</text>
+  <text x="76" y="1994" class="m">workspace_dir, repo_url,</text>
+  <text x="76" y="2012" class="m">demo_video_url, demo_video_path,</text>
+  <text x="76" y="2030" class="m">proof_screenshot, failure_reason,</text>
+  <text x="76" y="2048" class="m">retries, created_at, updated_at )</text>
+  <text x="58" y="2072" class="m">chat_log(project_url, role, content, created_at)</text>
+  <text x="58" y="2102" class="s">&#183; one UPDATE per state transition &#8212; kill the process anywhere,</text>
+  <text x="66" y="2118" class="s">nothing is lost, the next cycle resumes from the row</text>
+  <text x="58" y="2136" class="s">&#183; brief_json keeps the full HackathonBrief so later stages never</text>
+  <text x="66" y="2152" class="s">re-scrape what the scout already read</text>
+
+  <rect x="816" y="1904" width="784" height="280" rx="10" class="card"/>
+  <text x="834" y="1932" class="t">filesystem</text>
+  <text x="834" y="1958" class="m">workspaces/&lt;slug&gt;/          the built project (own git repo)</text>
+  <text x="852" y="1976" class="m">verify.sh &#183; NEEDS_HUMAN.md &#183; submission_metadata.json</text>
+  <text x="834" y="1998" class="m">data/live/                  frame.jpg + status.json (live view)</text>
+  <text x="834" y="2016" class="m">data/demos/                 composed narrated mp4s</text>
+  <text x="834" y="2034" class="m">logs/                       cycle logs &#183; submit-queue-*.log</text>
+  <text x="852" y="2052" class="m">proof-*.png (submission screenshots)</text>
+  <text x="834" y="2070" class="m">browser_profile/            logged-in Chrome profile (Devpost,</text>
+  <text x="852" y="2088" class="m">GitHub, YouTube sessions)</text>
+  <text x="834" y="2106" class="m">.env                        ANTHROPIC &#183; OPENAI &#183; ELEVENLABS &#183;</text>
+  <text x="852" y="2124" class="m">AGENTMAIL keys &#183; PARTICIPANT_PROFILE &#183; DRY_RUN &#183; voice id</text>
+  <text x="834" y="2152" class="s">&#183; secrets never enter workspaces &#8212; built projects ship clean</text>
+
+  <!-- ======================= LEGEND ======================= -->
+  <line x1="40" y1="2222" x2="90" y2="2222" class="flow" marker-end="url(#arr)"/>
+  <text x="100" y="2226" class="s">automated flow</text>
+  <line x1="230" y1="2222" x2="280" y2="2222" class="hum" marker-end="url(#arrh)"/>
+  <text x="290" y="2226" class="s">human-in-the-loop (CAPTCHA / button / NEEDS_HUMAN.md)</text>
+  <text x="720" y="2226" class="ext">&#10216;Service&#10217;</text>
+  <text x="790" y="2226" class="s">external API</text>
+  <text x="1600" y="2226" class="note" text-anchor="end">hackathon-autopilot &#183; low-level design &#183; generated from the actual code</text>
+</svg>
